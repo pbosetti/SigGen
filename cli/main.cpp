@@ -62,6 +62,12 @@ nlohmann::json spec_from_flags(const cxxopts::ParseResult &options) {
   set_if_present(spec, options, "duty", "duty");
   set_if_present(spec, options, "symmetry", "symmetry");
   set_if_present(spec, options, "sigma", "sigma");
+  set_if_present(spec, options, "f0", "f0");
+  set_if_present(spec, options, "f1", "f1");
+  set_if_present(spec, options, "sweep-time", "duration");
+  for (const char *key : {"sweep", "repeat"})
+    if (options.count(key) > 0)
+      spec[key] = options[key].as<std::string>();
   if (options["noiseless"].as<bool>())
     spec["noiseless"] = true;
   else
@@ -133,7 +139,7 @@ int main(int argc, char **argv) {
   options.add_options("Signal")
       ("c,config", "Read the signal description from a JSON file",
           cxxopts::value<std::string>())
-      ("type", "Signal type: sine, square, triangle, sawtooth, white_noise, "
+      ("type", "Signal type: sine, square, triangle, sawtooth, chirp, white_noise, "
                "pink_noise, brown_noise, custom, arima or composite",
           cxxopts::value<std::string>()->default_value("sine"))
       ("frequency", "Frequency in hertz", cxxopts::value<double>())
@@ -142,6 +148,13 @@ int main(int argc, char **argv) {
       ("offset", "Constant added to every sample", cxxopts::value<double>())
       ("duty", "Duty cycle of a square wave, in (0, 1)", cxxopts::value<double>())
       ("symmetry", "Rising fraction of a triangle wave", cxxopts::value<double>())
+      ("f0", "Start frequency of a chirp, in hertz", cxxopts::value<double>())
+      ("f1", "End frequency of a chirp, in hertz", cxxopts::value<double>())
+      ("sweep-time", "Length of one chirp sweep, in seconds",
+          cxxopts::value<double>())
+      ("sweep", "Chirp sweep: linear or exponential", cxxopts::value<std::string>())
+      ("repeat", "After a chirp sweep: once, restart or pingpong",
+          cxxopts::value<std::string>())
       ("sigma", "Standard deviation of a noise signal", cxxopts::value<double>())
       ("snr", "Signal-to-noise ratio in dB of the intrinsic white noise",
           cxxopts::value<double>())

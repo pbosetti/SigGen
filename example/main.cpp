@@ -42,6 +42,15 @@ int main() {
   std::cout << "\nA 40 Hz carrier under a 2 Hz envelope:\n";
   std::cout << plot(modulated.take_series(500), {.width = 76, .height = 12});
 
+  // A chirp sweeps its frequency: here exponentially from 2 to 50 Hz over one
+  // second, then back down, as a frequency-response test would use.
+  Chirp chirp(2.0, 50.0, 1.0, 1.0, Chirp::Sweep::EXPONENTIAL,
+              Chirp::Repeat::PINGPONG);
+  chirp.set_sample_rate(1000.0);
+
+  std::cout << "\nAn exponential 2-50 Hz chirp, sweeping up and back down:\n";
+  std::cout << plot(chirp.take_series(2000), {.width = 76, .height = 12});
+
   // The same thing declared as JSON, with algebraic expressions for the
   // parameters: `f0` is defined once and the harmonic derived from it.
   const auto configured = from_string(R"({

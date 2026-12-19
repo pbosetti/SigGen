@@ -60,6 +60,8 @@ is not what a real acquisition chain ever delivers.
   `Expressionist` — and those only for `<siggen/config.hpp>`.
 - Sine, square, triangle and sawtooth waveforms, driven by a phase accumulator
   so the frequency can change mid-stream without a phase jump.
+- Linear and exponential chirps (swept sines), once, restarting or ping-pong,
+  still addressable by index.
 - White, pink and brown noise, each calibrated to a requested standard
   deviation rather than an arbitrary filter gain.
 - ARIMA(p, d, q) processes with an analytic stationary variance.
@@ -229,9 +231,17 @@ Phase is in radians and offset is excluded from the RMS, so adding a DC level
 does not change the noise floor. A negative frequency runs the waveform
 backwards.
 
+A `Chirp` sweeps a sine from `f0` to `f1` over `duration` seconds, either
+linearly (constant Hz/s) or exponentially (equal time per decade, which needs
+positive frequencies). `repeat` decides what follows a sweep: `ONCE` holds
+`f1`, `RESTART` starts again from `f0`, `PINGPONG` sweeps back down. Its RMS is
+`A / sqrt(2)` and its phase is continuous across sweep boundaries.
+
 ```cpp
 SigGen::Square pulse(10.0, 5.0, /*duty*/ 0.2);
 SigGen::Triangle ramp(1.0, 1.0, /*symmetry*/ 0.9);   // slow rise, fast fall
+SigGen::Chirp sweep(10.0, 1000.0, /*duration*/ 5.0, 1.0,
+                    SigGen::Chirp::Sweep::EXPONENTIAL);
 ```
 
 ### Noise
@@ -374,6 +384,7 @@ expression over the document's own keys:
 | `sine`, `sawtooth`            | `frequency` (required), `amplitude`, `phase`, `offset` |
 | `square`                      | …plus `duty`                                      |
 | `triangle`                    | …plus `symmetry`                                  |
+| `chirp`                       | `f0`, `f1`, `duration` (required), `amplitude`, `sweep` (`linear`/`exponential`), `repeat` (`once`/`restart`/`pingpong`), `phase`, `offset` |
 | `white_noise`, `pink_noise`   | `sigma`                                           |
 | `brown_noise`                 | `sigma`, `leak`                                   |
 | `custom`                      | `points` or `t`/`y`, `interpolation`, `extrapolation` |
@@ -440,6 +451,7 @@ The signal comes from `--config`, from a positional JSON argument, from
 ```sh
 # From flags
 siggen --type sine --frequency 50 --rate 1000 --samples 500
+siggen --type chirp --f0 1 --f1 40 --sweep-time 1 --sweep exponential --plot
 
 # From a configuration file, drawn in the terminal
 siggen --config example/config.json --plot
@@ -459,6 +471,9 @@ echo '{"type":"pink_noise","sigma":2}' | siggen --plot --ascii
 | `--amplitude arg`     | Peak amplitude                                       |         |
 | `--phase`, `--offset` | Initial phase in radians, constant offset            |         |
 | `--duty`, `--symmetry`| Square duty cycle, triangle rising fraction          |         |
+| `--f0`, `--f1`        | Chirp start and end frequencies in hertz             |         |
+| `--sweep-time arg`    | Length of one chirp sweep in seconds                 |         |
+| `--sweep`, `--repeat` | Chirp `linear`/`exponential`, `once`/`restart`/`pingpong` | `linear`, `restart` |
 | `--sigma arg`         | Standard deviation of a noise signal                 |         |
 | `--snr arg`           | Signal-to-noise ratio in dB of the intrinsic noise   | `40`    |
 | `--noiseless`         | Switch the intrinsic noise off                       | off     |
@@ -554,7 +569,7 @@ says which can:
 
 | | Signals | Cost of `at(n)` |
 |---|---|---|
-| Pure function of time | sine, square, triangle, sawtooth, custom | O(1) |
+| Pure function of time | sine, square, triangle, sawtooth, chirp, custom | O(1) |
 | Independent samples | white noise, the intrinsic noise floor | O(1) |
 | Exponentially forgetting | pink noise, brown noise, ARMA (`d = 0`) | O(history), independent of `n` |
 | Unbounded memory | ARIMA with `d ≥ 1` | **not addressable** |

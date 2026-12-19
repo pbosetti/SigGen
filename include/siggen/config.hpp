@@ -12,6 +12,7 @@
 #pragma once
 
 #include "arima.hpp"
+#include "chirp.hpp"
 #include "composite.hpp"
 #include "custom.hpp"
 #include "noise.hpp"
@@ -256,6 +257,24 @@ inline std::unique_ptr<Signal> build(const json &node,
         required_number(node, path, "frequency"),
         number(node, path, "amplitude", 1.0), number(node, path, "phase", 0.0),
         number(node, path, "offset", 0.0));
+  } else if (type == "chirp") {
+    const std::string sweep = keyword(node, path, "sweep", "linear");
+    if (sweep != "linear" && sweep != "exponential")
+      fail(path + "/sweep", "unknown sweep '" + sweep +
+                                "'; expected linear or exponential");
+    const std::string repeat = keyword(node, path, "repeat", "restart");
+    if (repeat != "once" && repeat != "restart" && repeat != "pingpong")
+      fail(path + "/repeat", "unknown repeat '" + repeat +
+                                 "'; expected once, restart or pingpong");
+    signal = std::make_unique<Chirp>(
+        required_number(node, path, "f0"), required_number(node, path, "f1"),
+        required_number(node, path, "duration"),
+        number(node, path, "amplitude", 1.0),
+        sweep == "linear" ? Chirp::Sweep::LINEAR : Chirp::Sweep::EXPONENTIAL,
+        repeat == "once"      ? Chirp::Repeat::ONCE
+        : repeat == "restart" ? Chirp::Repeat::RESTART
+                              : Chirp::Repeat::PINGPONG,
+        number(node, path, "phase", 0.0), number(node, path, "offset", 0.0));
   } else if (type == "white_noise" || type == "white") {
     signal = std::make_unique<WhiteNoise>(number(node, path, "sigma", 1.0));
   } else if (type == "pink_noise" || type == "pink") {

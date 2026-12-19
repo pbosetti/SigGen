@@ -16,6 +16,7 @@ unset(CMAKE_POLICY_VERSION_MINIMUM)
 add_executable(siggen_tests
   test_main.cpp
   test_periodic.cpp
+  test_chirp.cpp
   test_noise.cpp
   test_custom.cpp
   test_arima.cpp

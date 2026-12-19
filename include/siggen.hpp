@@ -12,6 +12,7 @@
 #pragma once
 
 #include "siggen/arima.hpp"
+#include "siggen/chirp.hpp"
 #include "siggen/composite.hpp"
 #include "siggen/config.hpp"
 #include "siggen/custom.hpp"
